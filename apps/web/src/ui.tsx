@@ -1,3 +1,4 @@
+import { t } from './nexus/i18n';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import type { Game } from './lib';
 
@@ -92,7 +93,7 @@ export function Modal({ title, onClose, children, busy }: {
     onClick={event => { if (!busy && event.target === ref.current) onClose(); }}>
     <div className="dialog-body">
       <div className="row"><h2>{title}</h2>
-        <button type="button" className="icon-btn" onClick={onClose} disabled={busy} aria-label="Închide"><Icon name="close" /></button>
+        <button type="button" className="icon-btn" onClick={onClose} disabled={busy} aria-label={t('Close', 'Închide')}><Icon name="close" /></button>
       </div>
       {children}
     </div>
@@ -102,24 +103,27 @@ export function Modal({ title, onClose, children, busy }: {
 export function Guide() {
   const [open, setOpen] = useState(false);
   return <>
-    <button className="guide-btn" onClick={() => setOpen(true)} aria-label="Ghid rapid">
-      <Icon name="help" /><span>Ghid rapid</span>
+    <button className="guide-btn" onClick={() => setOpen(true)} aria-label={t('Quick guide', 'Ghid rapid')}>
+      <Icon name="help" /><span>{t('Quick guide', 'Ghid rapid')}</span>
     </button>
-    {open && <Modal title="Ghid rapid" onClose={() => setOpen(false)}>
-      <section><h3><Icon name="mouse" />Profiluri de joc</h3>
-        <p>Alege un joc și introdu valorile din setările mouse-ului și ale ecranului. Aplică manual setările în joc.</p></section>
-      <section><h3><Icon name="convert" />Conversie</h3>
-        <p>Alege un al doilea profil pentru a păstra aceeași distanță la o rotație completă. Pentru Fortnite și Roblox, introdu întâi calibrarea măsurată în joc.</p></section>
-      <section><h3><Icon name="history" />Versiuni</h3>
-        <p>După salvare, poți compara versiunile și restaura una anterioară. Istoricul se păstrează pe acest dispozitiv.</p></section>
-      <section><h3><Icon name="share" />Partajare</h3>
-        <p>Conectează-te pentru a genera un cod valabil 24 de ore. Cu un cod primit poți vedea setările și le poți copia în cont dacă autorul permite clonarea.</p></section>
+    {open && <Modal title={t('Quick guide', 'Ghid rapid')} onClose={() => setOpen(false)}>
+      <section><h3><Icon name="mouse" />{t('Game profiles', 'Profiluri de joc')}</h3>
+        <p>{t('Select a game and enter your mouse and display settings. Apply the values manually in your game.', 'Alege un joc și introdu valorile din setările mouse-ului și ale ecranului. Aplică manual setările în joc.')}</p></section>
+      <section><h3><Icon name="convert" />{t('Conversion', 'Conversie')}</h3>
+        <p>{t('Select another profile to match distance per turn. For games other than CS2 and Valorant, first enter measurements from the game.', 'Alege un al doilea profil pentru a păstra aceeași distanță la o rotație completă. Pentru alte jocuri decât CS2 și Valorant, introdu întâi calibrarea măsurată în joc.')}</p></section>
+      <section><h3><Icon name="history" />{t('Versions', 'Versiuni')}</h3>
+        <p>{t('Compare saved versions and restore a previous one. History stays on this device.', 'După salvare, poți compara versiunile și restaura una anterioară. Istoricul se păstrează pe acest dispozitiv.')}</p></section>
+      <section><h3><Icon name="code" />{t('Config & crosshair', 'Config și țintă')}</h3>
+        <p>{t('Open a saved profile to store your crosshair code and autoexec.cfg. Preview a past version and save it again to restore it. Export a backup to move your history to another device.',
+          'Deschide un profil salvat pentru a păstra codul de țintă și autoexec.cfg. Alege o versiune veche și salveaz-o din nou pentru a o restaura. Exportă o copie pentru a muta istoricul pe alt dispozitiv.')}</p></section>
+      <section><h3><Icon name="share" />{t('Sharing', 'Partajare')}</h3>
+        <p>{t('Sign in to generate a code valid for 24 hours. You can view settings with a code and copy them to your account if cloning is allowed.', 'Conectează-te pentru a genera un cod valabil 24 de ore. Cu un cod primit poți vedea setările și le poți copia în cont dacă autorul permite clonarea.')}</p></section>
     </Modal>}
   </>;
 }
 
 export function Alert({ message, dismiss }: { message: string; dismiss: () => void }) {
   return <div className="alert row" role="alert">{message}
-    <button className="icon-btn" aria-label="Închide mesajul" onClick={dismiss}><Icon name="close" /></button>
+    <button className="icon-btn" aria-label={t('Dismiss message', 'Închide mesajul')} onClick={dismiss}><Icon name="close" /></button>
   </div>;
 }

@@ -1,0 +1,33 @@
+.auto-edit { container-type: inline-size; }
+.auto-columns { display: grid; grid-template-columns: minmax(278px, .85fr) minmax(0, 1.6fr); gap: var(--nx-gap); align-items: start; }
+.auto-edit .nx-stack, .auto-start { gap: 16px; }
+.auto-edit h2, .auto-scene h2 { display: flex; align-items: center; gap: 10px; }
+.auto-edit h2 svg, .auto-scene h2 svg { flex: none; color: var(--accent); }
+.auto-edit h3 { font-size: 14px; margin: 6px 0 -6px; }
+.auto-edit p, .auto-scene p, .auto-active p, .auto-log p { overflow-wrap: anywhere; }
+.auto-edit :is(label, select, button), .auto-fields > * { min-width: 0; }
+.auto-edit button { overflow-wrap: anywhere; }
+.auto-edit small { line-height: 1.55; }
+.auto-edit .nx-panel > h2 { border-bottom: 1px solid var(--border); padding-bottom: 14px; }
+.auto-condition { display: grid; gap: 10px; grid-template-columns: minmax(0,1fr); }
+.auto-condition + .auto-condition, .auto-open + .auto-open { border-top: 1px solid var(--border); padding-top: 10px; }
+.auto-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 208px), 1fr)); gap: 14px; align-items: end; }
+.auto-fields input[type=range] { accent-color: var(--accent); cursor: pointer; }
+.auto-fields button { min-height: var(--field); }
+.auto-days { display: flex; flex-wrap: wrap; gap: 4px; }
+.auto-days button { padding-inline: 7px; font-size: 12px; }
+.auto-days button[aria-pressed=true] { color: var(--accent); background: var(--selected); }
+.auto-open > :first-child { flex: 1 1 130px; min-width: 0; font-size: 13px; }
+.auto-open .actions { gap: 2px; margin-left: auto; }
+.auto-condition > .actions select { flex: 1 1 145px; }
+.auto-start p, .auto-active p { margin-top: 6px; }
+.auto-templates { border-top: 1px solid var(--border); padding-top: 16px; }
+.auto-templates button { min-height: 34px; padding-inline: 12px; }
+.auto-active { border-inline-start: 3px solid var(--accent); }
+.auto-scene p, .auto-log p { margin-top: 10px; }
+.auto-scene p b { display: inline-block; min-width: 57px; padding-right: 8px; color: var(--text); }
+.auto-log time { color: var(--subtle); display: inline-block; margin-right: 16px; font-variant-numeric: tabular-nums; }
+.auto-log .auto-issue, .auto-edit [role=alert] { color: #ffae94; }
+@container (max-width: 850px) {
+  .auto-columns { grid-template-columns: minmax(0,1fr); }
+}

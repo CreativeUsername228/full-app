@@ -1,3 +1,4 @@
+import { t } from './nexus/i18n';
 import { useState } from 'react';
 import { isTauri } from '@tauri-apps/api/core';
 import { signIn, AuthStartError } from './auth';
@@ -16,8 +17,8 @@ function GoogleMark() {
 }
 
 function MouseFigure() {
-  return <figure className="hardware" aria-label="Exemplu de configurare a mouse-ului">
-    <img src={mouse} alt="Mouse de gaming cu carcasa, senzorul și baza separate" width="1254" height="1254" fetchPriority="high" />
+  return <figure className="hardware" aria-label={t('Sample mouse settings', 'Exemplu de configurare a mouse-ului')}>
+    <img src={mouse} alt={t('Gaming mouse with separate shell, sensor and base', 'Mouse de gaming cu carcasa, senzorul și baza separate')} width="1254" height="1254" fetchPriority="high" />
     <svg viewBox="0 0 600 520" className="guides" aria-hidden="true">
       <path d="M8 16h16M16 8v16M576 16h16m-8-8v16M8 504h16m-8-8v16M576 504h16m-8-8v16" />
       <path d="M206 134l-38-38H44M332 281l63 63h161" />
@@ -42,7 +43,7 @@ export function Welcome({ ready, error, setError, onDemo, home }: {
       await signIn();
       setWaiting(desktop);
     } catch (cause) {
-      setError(cause instanceof AuthStartError ? cause.message : 'Nu am putut porni autentificarea. Verifică conexiunea și încearcă din nou.');
+      setError(cause instanceof AuthStartError ? cause.message : t('Could not start sign-in. Check your connection and try again.', 'Nu am putut porni autentificarea. Verifică conexiunea și încearcă din nou.'));
     } finally {
       setStarting(false);
     }
@@ -52,14 +53,15 @@ export function Welcome({ ready, error, setError, onDemo, home }: {
     <main className="hero">
       <div className="pitch">
         <h1>Gear <span>&amp;</span><br />Config Vault<span>.</span></h1>
-        <p>Salvează setările de mouse și ecran, convertește sensibilitatea între jocuri și partajează profiluri prin cod.</p>
+        <p>{t('Keep your mouse settings, crosshair codes and config history together. Start locally with any game or sign in to share supported profiles.',
+          'Păstrează setările mouse-ului, codurile de țintă și versiunile configurației la un loc. Adaugă orice joc local sau conectează-te pentru a partaja profilurile acceptate.')}</p>
         <div className="connect">
           <button className="google" disabled={!ready || starting || !!configurationError} onClick={connect}>
-            <GoogleMark />{!ready ? 'Se verifică sesiunea…' : starting ? 'Se deschide Google…' : 'Continuă cu Google'}
+            <GoogleMark />{!ready ? t('Checking session…', 'Se verifică sesiunea…') : starting ? t('Opening Google…', 'Se deschide Google…') : t('Continue with Google', 'Continuă cu Google')}
           </button>
-          <button className="try" onClick={onDemo} disabled={!ready || starting}>Încearcă fără cont<Icon name="next" /></button>
+          <button className="try" onClick={onDemo} disabled={!ready || starting}>{t('Open local vault', 'Deschide seiful local')}<Icon name="next" /></button>
         </div>
-        {waiting && !error && <p role="status">Continuă în browser și permite redeschiderea aplicației.</p>}
+        {waiting && !error && <p role="status">{t('Continue in your browser and allow it to reopen the app.', 'Continuă în browser și permite redeschiderea aplicației.')}</p>}
         {configurationError && <p role="alert">{configurationError}</p>}
         {error && <Alert message={error} dismiss={() => setError('')} />}
       </div>
@@ -67,7 +69,7 @@ export function Welcome({ ready, error, setError, onDemo, home }: {
     </main>
     <footer className="row">
       <div className="game-strip">{games.map(game => <span key={game}><Icon name={game} size={17} />{game}</span>)}</div>
-      <span><Icon name={desktop ? 'screen' : 'globe'} size={16} />Versiune {desktop ? 'desktop' : 'web'}</span>
+      <span><Icon name={desktop ? 'screen' : 'globe'} size={16} />{t('Version', 'Versiune')} {desktop ? 'desktop' : 'web'}</span>
     </footer>
   </div>;
 }

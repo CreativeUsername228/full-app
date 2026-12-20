@@ -1,3 +1,4 @@
+import { language, t } from './nexus/i18n';
 import React, { lazy, Suspense, useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import type { Session } from '@supabase/supabase-js';
@@ -14,6 +15,7 @@ function App() {
   const [session, setSession] = useState<Session | null>(null);
   const [ready, setReady] = useState(!supabase);
   const [error, setError] = useState('');
+  const [configNotice, setConfigNotice] = useState(configurationError);
   const [demo, setDemo] = useState(false);
   const [gaming, setGaming] = useState(() => {
     try { return sessionStorage.getItem('nexus:open-gaming') === '1'; }
@@ -26,7 +28,7 @@ function App() {
     let stop = () => {};
     listenForCallback(message => alive && setError(message))
       .then(unlisten => { if (alive) stop = unlisten; else unlisten(); })
-      .catch(() => alive && setError('Callback-ul desktop nu este disponibil.'));
+      .catch(() => alive && setError(t("Desktop sign-in is unavailable.", "Callback-ul desktop nu este disponibil.")));
     const { data } = supabase.auth.onAuthStateChange((_event, next) => {
       if (!alive) return;
       setSession(next);
@@ -40,11 +42,11 @@ function App() {
       if (!alive) return;
       setSession(data.session);
       setReady(true);
-      if (error) setError('Sesiunea nu a putut fi citită.');
+      if (error) setError(t("Could not read the session.", "Sesiunea nu a putut fi citită."));
     }).catch(() => {
       if (alive) {
         setReady(true);
-        setError('Sesiunea nu a putut fi citită.');
+        setError(t("Could not read the session.", "Sesiunea nu a putut fi citită."));
       }
     });
     return () => {
@@ -62,20 +64,23 @@ function App() {
   }
   function login() {
     setError('');
-    signIn().catch(cause => setError(cause instanceof AuthStartError ? cause.message : 'Nu am putut deschide autentificarea Google.'));
+    signIn().catch(cause => setError(cause instanceof AuthStartError ? cause.message : t("Could not start Google sign-in.", "Nu am putut deschide autentificarea Google.")));
   }
-  if (!ready) return <main className="nx-launch" role="status">Se deschide NEXUS…</main>;
-  if (gaming) return <Suspense fallback={<p className="nx-launch" role="status">Se încarcă Gaming Hub…</p>}>
-    {session || demo ? <Workspace key={session?.user.id ?? 'demo'} user={session?.user} exitDemo={() => setDemo(false)} home={home} /> :
-      <Welcome ready={ready} error={error} setError={setError} onDemo={() => setDemo(true)} home={home} />}
-  </Suspense>;
-  return <Dashboard key={session?.user.id ?? 'local'} user={session?.user} login={login}
+  if (!ready) return <main className="nx-launch" role="status">{t("Opening NEXUS…", "Se deschide NEXUS…")}</main>;
+  return <Dashboard key={session?.user.id ?? 'local'} user={session?.user} login={login} hidden={gaming} home={home}
     gaming={() => {
       try { sessionStorage.setItem('nexus:open-gaming', '1'); } catch { /* Storage is optional. */ }
       setGaming(true);
       window.scrollTo(0,0);
     }}
-    error={error || configurationError} clear={() => setError('')} />;
+    error={error || configNotice} clear={() => error ? setError('') : setConfigNotice('')}>
+    {gaming && <Suspense fallback={<p className="nx-launch" role="status">{t("Loading Gaming Hub…", "Se încarcă Gaming Hub…")}</p>}>
+      {session || demo ? <Workspace key={session?.user.id ?? 'demo'} user={session?.user} exitDemo={() => setDemo(false)} home={home} /> :
+        <Welcome ready={ready} error={error} setError={setError} onDemo={() => setDemo(true)} home={home} />}
+    </Suspense>}
+  </Dashboard>;
 }
 
+document.documentElement.lang = language;
+document.title = t('NEXUS · Personal dashboard', 'NEXUS · Panou personal');
 createRoot(document.getElementById('root')!).render(<React.StrictMode><App /></React.StrictMode>);

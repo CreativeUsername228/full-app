@@ -1,3 +1,4 @@
+import { t } from './i18n';
 import { useEffect, useRef, useState } from 'react';
 import type { Notify } from './model';
 
@@ -19,7 +20,7 @@ export function useStored<T>(key: string, initial: T, notify: Notify, parse?: (v
   const previous = useRef(value);
   useEffect(() => {
     if (failed.current) {
-      notify('Datele locale nu sunt disponibile. Schimbările rămân doar în această sesiune.', true);
+      notify(t("Local data is unavailable. Changes will only last for this session.", "Datele locale nu sunt disponibile. Schimbările rămân doar în această sesiune."), true);
       return;
     }
     if (previous.current === value) return;
@@ -27,7 +28,7 @@ export function useStored<T>(key: string, initial: T, notify: Notify, parse?: (v
       localStorage.setItem(key, JSON.stringify(value));
       previous.current = value;
     } catch {
-      notify('Nu am putut salva local. Verifică spațiul disponibil înainte să închizi aplicația.', true);
+      notify(t("Could not save locally. Check available storage before closing the app.", "Nu am putut salva local. Verifică spațiul disponibil înainte să închizi aplicația."), true);
     }
   }, [value, key, notify]);
   return [value, setValue] as const;

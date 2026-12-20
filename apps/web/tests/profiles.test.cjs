@@ -11,15 +11,16 @@ const bundle = buildSync({
 });
 const compiled = new Module(filename, module);
 compiled._compile(bundle.outputFiles[0].text, filename);
-const { diff, sampleProfiles, newProfile, needsCalibration, format } = compiled.exports;
+const { diff, newProfile, needsCalibration, format } = compiled.exports;
 
-test('demo sessions have independent profiles and never inherit an account', () => {
-  const [first, second] = sampleProfiles();
+test('new local profiles are independent and never inherit an account', () => {
+  const first = newProfile('');
+  const second = newProfile('');
   assert.equal(first.user_id, '');
   assert.equal(second.user_id, '');
   assert.notEqual(first.id, second.id);
   first.dpi = 2400;
-  const [next] = sampleProfiles();
+  const next = newProfile('');
   assert.notEqual(next.id, first.id);
   assert.equal(next.dpi, 800);
   assert.equal(newProfile('owner').user_id, 'owner');
@@ -34,10 +35,11 @@ test('visible changes include only editable settings and ignore timestamps', () 
 });
 
 test('the editor distinguishes manual calibration from built-in yaw and unavailable values', () => {
-  const [cs, valorant] = sampleProfiles();
+  const cs = newProfile('owner');
+  const valorant = { ...cs, game: 'Valorant' };
   assert.equal(needsCalibration(cs), false);
   assert.equal(needsCalibration(valorant), false);
-  for (const game of ['Roblox', 'Fortnite']) assert.equal(needsCalibration({ ...cs, game }), true);
+  for (const game of ['Roblox', 'Fortnite', 'Custom title', 'constructor']) assert.equal(needsCalibration({ ...cs, game }), true);
   assert.equal(format(null), '–');
   assert.equal(format(NaN), '–');
   assert.equal(format(0.15714, 4), '0,1571');

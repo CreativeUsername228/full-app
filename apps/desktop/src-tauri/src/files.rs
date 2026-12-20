@@ -35,6 +35,21 @@ struct Session {
 #[derive(Default, Clone)]
 pub struct Organizer(Arc<Mutex<Session>>);
 
+// Only OS drop events can grant access. Web content cannot submit paths for sorting.
+#[derive(Default)]
+pub struct DroppedFiles(Mutex<Vec<PathBuf>>);
+
+impl DroppedFiles {
+    pub fn receive(&self, paths: &[PathBuf]) {
+        if let Ok(mut slot) = self.0.lock() {
+            slot.clear();
+            if paths.len() <= MAX_FILES {
+                slot.extend_from_slice(paths);
+            }
+        }
+    }
+}
+
 #[derive(Deserialize, Copy, Clone, PartialEq)]
 #[serde(rename_all = "lowercase")]
 pub enum Mode {
@@ -48,6 +63,8 @@ pub enum Mode {
 pub struct Options {
     prefix: String,
     rules: HashMap<String, String>,
+    #[serde(default)]
+    english: bool,
 }
 
 #[derive(Clone, Copy, PartialEq)]
@@ -111,19 +128,20 @@ fn valid_word(name: &str) -> bool {
             .all(|c| c.is_alphanumeric() || matches!(c, '_' | '-' | ' '))
 }
 
-fn category(ext: &str) -> &'static str {
-    match ext {
+fn category(ext: &str, english: bool) -> &'static str {
+    let (ro, en) = match ext {
         "pdf" | "txt" | "md" | "doc" | "docx" | "rtf" | "csv" | "xlsx" | "xls" | "ppt" | "pptx"
-        | "odt" | "epub" => "Documente",
+        | "odt" | "epub" => ("Documente", "Documents"),
         "png" | "jpg" | "jpeg" | "webp" | "avif" | "gif" | "svg" | "bmp" | "heic" | "tif"
-        | "tiff" | "raw" => "Imagini",
-        "mp4" | "mov" | "webm" | "mkv" | "avi" | "m4v" => "Video",
-        "mp3" | "flac" | "aac" | "wav" | "ogg" | "m4a" => "Audio",
-        "7z" | "gz" | "zip" | "rar" | "tar" | "xz" => "Arhive",
-        "exe" | "msi" | "msix" | "appx" => "Instalatoare",
-        "psd" | "fig" | "blend" | "ai" | "sketch" | "aep" | "prproj" => "Proiecte",
-        _ => "Altele",
-    }
+        | "tiff" | "raw" => ("Imagini", "Images"),
+        "mp4" | "mov" | "webm" | "mkv" | "avi" | "m4v" => ("Video", "Video"),
+        "mp3" | "flac" | "aac" | "wav" | "ogg" | "m4a" => ("Audio", "Audio"),
+        "7z" | "gz" | "zip" | "rar" | "tar" | "xz" => ("Arhive", "Archives"),
+        "exe" | "msi" | "msix" | "appx" => ("Instalatoare", "Executables"),
+        "psd" | "fig" | "blend" | "ai" | "sketch" | "aep" | "prproj" => ("Proiecte", "Projects"),
+        _ => ("Altele", "Other"),
+    };
+    if english { en } else { ro }
 }
 
 fn directory_ok(path: &Path) -> bool {
@@ -263,6 +281,10 @@ fn duplicates(root: &Path, entries: &mut Vec<Entry>) -> usize {
 }
 
 fn scan(root: &Path, id: u64, mode: Mode, options: &Options) -> Result<Plan, String> {
+    scan_selection(root, id, mode, options, None)
+}
+
+fn scan_selection(root: &Path, id: u64, mode: Mode, options: &Options, selection: Option<&[PathBuf]>) -> Result<Plan, String> {
     let root = checked_root(root)?;
     if mode == Mode::Rename && !valid_word(&options.prefix) {
         return Err("Folosește un prefix scurt cu litere, cifre, spații, - sau _.".into());
@@ -272,8 +294,12 @@ fn scan(root: &Path, id: u64, mode: Mode, options: &Options) -> Result<Plan, Str
     }
     let mut entries = vec![];
     let mut skipped = 0;
-    for item in fs::read_dir(&root).map_err(|_| "Nu am acces la acest dosar.")? {
-        if let Some(file) = item.ok().and_then(|f| eligible(&f.path())) {
+    let files: Box<dyn Iterator<Item=Option<PathBuf>> + '_> = match selection {
+        Some(paths) => Box::new(paths.iter().map(|p| p.file_name().map(|name| root.join(name)))),
+        None => Box::new(fs::read_dir(&root).map_err(|_| "Nu am acces la acest dosar.")?.map(|item| item.ok().map(|f| f.path()))),
+    };
+    for item in files {
+        if let Some(file) = item.and_then(|p| eligible(&p)) {
             if entries.len() == MAX_FILES {
                 return Err("Alege un dosar cu cel mult 5 000 de fișiere.".into());
             }
@@ -299,7 +325,7 @@ fn scan(root: &Path, id: u64, mode: Mode, options: &Options) -> Result<Plan, Str
                         .rules
                         .get(&lower)
                         .map(String::as_str)
-                        .unwrap_or_else(|| category(&lower));
+                        .unwrap_or_else(|| category(&lower, options.english));
                     let parent = root.join(folder);
                     file.blocked = parent.try_exists().unwrap_or(true) && !directory_ok(&parent);
                     Path::new(folder).join(&file.name)
@@ -475,6 +501,28 @@ async fn worker<T: Send + 'static>(
 }
 
 #[tauri::command]
+pub async fn preview_drop(
+    state: tauri::State<'_, Organizer>,
+    dropped: tauri::State<'_, DroppedFiles>,
+    options: Options,
+) -> Result<Plan, String> {
+    let paths = std::mem::take(&mut *dropped.0.lock().map_err(|_| BUSY)?);
+    worker(state, move |session| {
+        let invalid = if options.english { "Drop up to 5,000 local files from one folder." } else { "Trage cel mult 5 000 de fișiere locale din același dosar." };
+        let root = paths.first().and_then(|p| p.parent()).ok_or(invalid)?;
+        if !root.is_absolute() || root.to_string_lossy().starts_with(r"\\") ||
+            paths.iter().any(|p| p.parent() != Some(root)) {
+            return Err(invalid.to_owned());
+        }
+        session.serial += 1;
+        session.preview = None;
+        let plan = scan_selection(root, session.serial, Mode::Sort, &options, Some(&paths))?;
+        session.preview = Some(plan.clone());
+        Ok(plan)
+    }).await
+}
+
+#[tauri::command]
 pub async fn scan_files(
     app: tauri::AppHandle,
     state: tauri::State<'_, Organizer>,
@@ -584,6 +632,25 @@ mod tests {
                 let _ = fs::remove_dir_all(&self.0);
             }
         }
+    }
+    #[test]
+    fn drop_only_includes_dropped_files_with_collision_protection_and_undo() {
+        let f = Fixture::new();
+        f.save("test.zip","keep");
+        f.save("img.png","move");
+        f.save("other.pdf","unselected");
+        let chosen = ["test.zip","img.png"].map(|name| f.0.join(name));
+        let opt = Options { english: true, ..Options::default() };
+        let plan = scan_selection(&f.0, 1, Mode::Sort, &opt, Some(&chosen)).unwrap();
+        assert_eq!(plan.total, 2);
+        let mut session = Session {preview: Some(plan), ..Session::default()};
+        fs::create_dir(f.0.join("Archives")).unwrap();
+        f.save("Archives/test.zip", "other");
+        assert_eq!(session.apply(1,&[0,1]).unwrap().completed, 1);
+        assert!(f.0.join("Images/img.png").exists());
+        assert!(f.0.join("other.pdf").exists());
+        assert_eq!(session.undo().unwrap().completed, 1);
+        assert!(f.0.join("img.png").exists());
     }
     #[test]
     fn selected_only_and_restore() {

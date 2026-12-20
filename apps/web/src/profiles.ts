@@ -1,3 +1,4 @@
+import { t, locale } from './nexus/i18n';
 import type { Profile } from './lib';
 
 export const defaults = {
@@ -10,18 +11,11 @@ export function newProfile(userId: string): Profile {
   return { ...defaults, id: crypto.randomUUID(), user_id: userId, name: '', game: 'CS2' };
 }
 
-export function sampleProfiles(): Profile[] {
-  return [
-    { ...newProfile(''), name: 'CS2 Competitive', custom_width: 1280, custom_height: 960, scaling_mode: 'stretched' },
-    { ...newProfile(''), name: 'Valorant', game: 'Valorant', dpi: 1600, sensitivity: 0.2 },
-  ];
-}
-
 export const labels = {
-  name: 'Nume profil', game: 'Joc', mouse_model: 'Model mouse', dpi: 'DPI',
-  polling_rate: 'Polling rate', sensitivity: 'Sensibilitate', ads_sensitivity: 'Sensibilitate ADS',
-  native_width: 'Lățime nativă', native_height: 'Înălțime nativă', custom_width: 'Lățime în joc',
-  custom_height: 'Înălțime în joc', refresh_rate: 'Rată de refresh', scaling_mode: 'Scalare',
+  name: t('Profile name', 'Nume profil'), game: t('Game', 'Joc'), mouse_model: t('Mouse model', 'Model mouse'), dpi: 'DPI',
+  polling_rate: 'Polling rate', sensitivity: t('Sensitivity', 'Sensibilitate'), ads_sensitivity: t('ADS sensitivity', 'Sensibilitate ADS'),
+  native_width: t('Native width', 'Lățime nativă'), native_height: t('Native height', 'Înălțime nativă'), custom_width: t('In-game width', 'Lățime în joc'),
+  custom_height: t('In-game height', 'Înălțime în joc'), refresh_rate: t('Refresh rate', 'Rată de refresh'), scaling_mode: t('Scaling', 'Scalare'),
 };
 
 export type FieldKey = keyof typeof labels;
@@ -30,7 +24,7 @@ export const integerFields: NumericKey[] = [
   'polling_rate', 'native_width', 'native_height', 'custom_width', 'custom_height', 'refresh_rate',
 ];
 export const scaling: Record<string, string> = {
-  native: 'Nativ', stretched: 'Stretched', aspect: 'Păstrează raportul', centered: 'Centrat',
+  native: t('Native', 'Nativ'), stretched: 'Stretched', aspect: t('Keep aspect ratio', 'Păstrează raportul'), centered: t('Centered', 'Centrat'),
 };
 
 export function diff(before: Profile, after: Profile) {
@@ -38,9 +32,9 @@ export function diff(before: Profile, after: Profile) {
 }
 
 export function format(value: number | null, digits = 2) {
-  return value !== null && Number.isFinite(value) ? value.toLocaleString('ro-RO', { maximumFractionDigits: digits }) : '–';
+  return value !== null && Number.isFinite(value) ? value.toLocaleString(locale, { maximumFractionDigits: digits }) : '–';
 }
 
-export function needsCalibration(profile: Profile) {
-  return profile.game === 'Fortnite' || profile.game === 'Roblox';
-}
+const yaw = new Map([['cs2', 0.022], ['valorant', 0.07]]);
+export const gameYaw = (game: string) => yaw.get(game.trim().toLowerCase());
+export const needsCalibration = (profile: Profile) => gameYaw(profile.game) === undefined;

@@ -190,6 +190,7 @@ nav button[aria-current], .versions button[aria-pressed=true] { background: var(
 .profile-heading { gap: 16px; }
 .profile-heading h1 { flex: 1; }
 .profile-heading .actions { flex-shrink: 0; }
+.profile-launch span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: min(23vw, 220px); }
 .name-field { display: flex; color: var(--subtle); flex-direction: row; align-items: center; gap: 12px; cursor: text; }
 .name-field input {
   field-sizing: content;
@@ -277,6 +278,30 @@ dd { font-size: 19px; font-weight: 540; letter-spacing: -.035em; overflow-wrap: 
 .result strong { font-size: 20px; letter-spacing: -.03em; overflow-wrap: anywhere; }
 
 /* History and notes */
+.config-editor {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(264px, 28vw, 340px);
+  gap: var(--gap);
+  align-items: start;
+}
+.config-source, .config-library { display: grid; gap: 12px; }
+.config-library { padding-left: var(--gap); border-left: 1px solid var(--border); }
+.config-library .versions { padding: 0; }
+.config-library .versions button { overflow-wrap: anywhere; }
+.config-library strong, .config-source textarea, .config-source input:first-of-type { font-family: var(--mono); }
+.config-editor .row { gap: 8px; flex-wrap: wrap; }
+.config-editor .row + input { margin-bottom: 10px; }
+.config-editor .config-picker[type=file] { display: none; }
+.config-editor p, .config-editor button:not(.primary) { font-size: 13px; }
+.config-editor h2 svg { color: var(--accent); }
+.config-source textarea {
+  height: clamp(200px, 32dvh, 440px);
+  resize: vertical;
+  background: var(--canvas);
+  padding: 16px;
+  tab-size: 2;
+  line-height: 1.65;
+}
 .changes {
   position: sticky;
   bottom: 0;
@@ -390,6 +415,8 @@ code { font-size: 17px; user-select: all; color: var(--text); }
   .pitch p { font-size: 15px; }
 }
 @media (max-width: 760px) {
+  .config-editor { grid-template-columns: 1fr; }
+  .config-library { padding: var(--gap) 0 0; border: 0; border-top: 1px solid var(--border); }
   .workspace { --gutter: 20px; }
   .editor { grid-template-columns: 1fr; }
   .readout { grid-template-columns: 1fr 1fr; align-items: center; }
@@ -422,9 +449,12 @@ code { font-size: 17px; user-select: all; color: var(--text); }
   .profile-heading h1 { width: 100%; }
   .profile-heading .actions { width: 100%; }
   .profile-heading .actions:empty { display: none; }
-  .profile-heading .actions button { min-height: 42px; flex: 1; }
-  .tabs { gap: 18px; }
+  .profile-heading .actions > button { min-height: 42px; flex: 1; }
+  .profile-heading .actions > .icon-btn { flex: none; }
+  .tabs { gap: 10px; }
   .tabs button { font-size: 12px; gap: 6px; }
+  .tabs button:not(.icon-btn) svg { display: none; }
+  .tabs span { display: none; }
   .readout { display: contents; }
   .instrument { grid-row: 1; position: relative; isolation: isolate; }
   .sensor { background: transparent; position: static; min-height: auto; padding: 14px 12px 8px; isolation: auto; }

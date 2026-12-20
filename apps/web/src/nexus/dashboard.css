@@ -75,6 +75,61 @@
 .nx-top .nx-layout { font-size: 13px; font-weight: 510; padding-inline: 12px; background: var(--surface); }
 .nx-top .nx-running { font-family: var(--mono); color: var(--accent); }
 .nx-dense .nx-top { min-height: 68px; }
+.nx.nx-overlay { display: contents; }
+.nx .nx-search {
+  justify-content: start;
+  font-size: 13px;
+  font-weight: 480;
+  color: var(--muted);
+  background: #111215;
+  padding-inline: 12px;
+  width: clamp(156px,17vw,270px);
+}
+.nx kbd {
+  line-height: 1.6;
+  font-family: inherit;
+  font-size: 11px;
+  color: var(--muted);
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  padding: 2px 6px;
+  margin-left: auto;
+  white-space: nowrap;
+}
+.nx dialog:has(.nx-palette) { width: min(600px,94vw); }
+.nx .nx-palette { display: grid; gap: 16px; }
+.nx .nx-palette label { display: flex; position: relative; }
+.nx-palette label svg { position: absolute; top: calc(50% - 9px); left: 14px; color: var(--muted); }
+.nx .nx-palette input { padding-left: 42px; font-size: 16px; min-height: 48px; }
+.nx-palette [role=listbox] { max-height: min(44dvh, 410px); overflow-y: auto; }
+.nx-palette button { padding: 12px; width: 100%; text-align: left; justify-content: start; gap: 12px; font-weight: 485; }
+.nx-palette button span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.nx-palette button small { margin-left: auto; max-width: 40%; }
+.nx-palette button small + kbd { margin-left: 0; }
+.nx-palette button[aria-selected=true] { background: #30221e; color: #ffad85; }
+.nx-palette button:hover { background: var(--raised); }
+.nx-drop { display: flex; gap: 18px; padding: var(--nx-pad); align-items: center; border: 1px dashed #6d6460; border-radius: 14px; }
+.nx-drop h2 { margin-bottom: 6px; }
+.nx-drop.active { background: #30221e; border-color: var(--accent); }
+.nx-drop svg { color: var(--accent); }
+.nx .nx-frequency { width: auto; max-width: 100%; }
+.nx-remote { display: flex; flex-wrap: wrap; align-items: center; gap: 24px; }
+.nx-remote > div { flex: 1 1 250px; }
+.nx-remote svg { max-width: 100%; height: auto; }
+.nx-server { display: grid; grid-template-columns: minmax(0,1fr) minmax(42px,1fr) minmax(118px,1fr) auto; align-items: center; gap: 16px; font-variant-numeric: tabular-nums; }
+.nx-server small { display: block; }
+.nx-graph { height: 32px; display: grid; grid-template-columns: repeat(20,1fr); align-items: end; gap: 2px; }
+.nx-graph i { background: #82c8bc; border-radius: 2px; }
+.nx-graph i.lost { background: #ff986f; }
+.nx-panel:has(.nx-server) { container-type: inline-size; }
+@container (max-width: 520px) {
+  .nx-server { grid-template-columns: minmax(0,1fr) minmax(90px,1fr) auto; gap: 6px; }
+  .nx-server .nx-graph { display: none; }
+}
+@media(max-width: 790px) {
+  .nx .nx-search { width: 36px; min-height: 36px; padding: 0; justify-content: center; }
+  .nx .nx-search :is(kbd,span) { display: none; }
+}
 .nx-clock {
   position: relative;
   isolation: isolate;

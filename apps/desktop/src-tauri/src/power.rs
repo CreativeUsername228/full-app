@@ -13,9 +13,9 @@ use windows::{
 
 #[derive(Serialize)]
 pub struct Scheme {
-    id: String,
-    name: String,
-    active: bool,
+    pub(crate) id: String,
+    pub(crate) name: String,
+    pub(crate) active: bool,
 }
 
 fn current_scheme() -> Option<GUID> {

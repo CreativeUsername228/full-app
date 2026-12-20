@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#101114">
+<title>NEXUS Remote</title>
+<style>
+*{box-sizing:border-box}
+body{background:#101114;color:#f6f6f7;font:16px system-ui;margin:auto;max-width:440px;padding:32px 22px;color-scheme:dark}
+h1{font-size:22px;letter-spacing:.06em;margin:0}
+p{color:#b7bac2;min-height:1.5em}
+section{display:grid;gap:18px;padding-block:24px;border-top:1px solid #323339}
+output{font:600 58px system-ui;letter-spacing:-.045em}
+button,select{font:inherit;border:1px solid #3d4046;border-radius:12px;background:#1b1d21;color:inherit;min-height:54px;padding:8px}
+select,input{width:100%;accent-color:#ff8958}
+input{height:32px}
+div{display:grid;grid-template-columns:1fr 2fr 1fr;gap:10px}
+#play,button:active{background:#ff8958;color:#151518;font-weight:650}
+:disabled{opacity:.48}
+</style>
+<h1>NEXUS</h1>
+<p id="status" role="status"></p>
+<section>
+  <label for="volume" id="audio"></label>
+  <output id="level" for="volume">—</output>
+  <input id="volume" type="range" min="0" max="100" disabled>
+  <button id="mute" disabled></button>
+</section>
+<section>
+  <div><button id="previous">⏮</button><button id="play">▶ / Ⅱ</button><button id="next">⏭</button></div>
+</section>
+<section>
+  <label for="plans" id="power"></label>
+  <select id="plans" disabled></select>
+  <button id="apply" disabled></button>
+</section>
+<script>
+const get = id => document.getElementById(id);
+const ro = navigator.language.toLowerCase().startsWith('ro');
+const t = (en, romanian) => ro ? romanian : en;
+document.documentElement.lang = ro ? 'ro' : 'en';
+const token = location.hash.slice(1);
+const volume = get('volume'), mute = get('mute'), plans = get('plans'), apply = get('apply');
+let current, muted = false, editing = false, working = false;
+get('audio').textContent = t('Volume', 'Volum');
+get('power').textContent = t('Power plan', 'Plan de alimentare');
+apply.textContent = t('Activate plan', 'Activează planul');
+mute.textContent = t('Mute', 'Oprește sunetul');
+async function send(action) {
+  if (working) return;
+  working = true;
+  const message = get('status');
+  const buttons = document.querySelectorAll('button');
+  buttons.forEach(b => b.disabled = true);
+  volume.disabled = true;
+  try {
+    const response = await fetch('/control', {
+      method:'POST', headers:{Authorization:'Bearer ' + token,'X-Nexus-Action':action},
+      signal:AbortSignal.timeout(5000)
+    });
+    if (!response.ok) throw Error(response.status);
+    const state = await response.json();
+    if (state.audio) {
+      volume.value = state.audio.volume;
+      get('level').textContent = volume.value + '%';
+      muted = state.audio.muted;
+      mute.textContent = muted ? t('Unmute','Activează sunetul') : t('Mute','Oprește sunetul');
+    } else get('level').textContent = '—';
+    mute.disabled = volume.disabled = !state.audio;
+    for (const id of ['play','previous','next']) get(id).disabled = false;
+    current = state.plans.find(p => p.active)?.id;
+    const selected = editing && action === 'read' ? plans.value : current;
+    plans.replaceChildren(...state.plans.map(p => new Option(p.name, p.id, false, p.id === selected)));
+    plans.disabled = !state.plans.length;
+    apply.disabled = plans.disabled || plans.value === current;
+    message.textContent = t('Connected to PC','Conectat la PC');
+  } catch (error) {
+    message.textContent = error.message === '400' ? t('Command failed','Comanda a eșuat') :
+      t('Offline or expired. Scan the QR again.', 'Deconectat sau expirat. Scanează din nou.');
+    plans.disabled = true;
+  } finally { working = false; }
+}
+volume.oninput = () => get('level').textContent = volume.value + '%';
+volume.onchange = () => send('volume/' + volume.value);
+mute.onclick = () => send(muted ? 'unmute' : 'mute');
+plans.onchange = () => { editing = true; apply.disabled = plans.value === current; };
+apply.onclick = () => { editing = false; send('plan/' + plans.value); };
+for (const id of ['play','previous','next']) get(id).onclick = () => send(id);
+send('read');
+setInterval(() => { if (!document.hidden && !document.querySelector(':active') && document.activeElement !== plans) send('read'); }, 8000);
+</script>
+</html>

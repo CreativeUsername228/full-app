@@ -1,22 +1,27 @@
+import { t } from './nexus/i18n';
 import { useEffect, useState } from 'react';
 import { cacheKey, supabase, type Calibration, type DriverLog, type Profile } from './lib';
-import { readLocal, saveSnapshot, writeCalibration, type Snapshot } from './local-data';
-import { sampleProfiles } from './profiles';
+import { localKey, readLocal, replaceLocalList, saveSnapshot, writeCalibration, type Snapshot } from './local-data';
+import { removeConfigs } from './config-history';
 
 function cachedProfiles(userId: string) {
   try {
     const value = JSON.parse(localStorage.getItem(cacheKey(userId)) ?? '[]');
-    if (Array.isArray(value)) return value.filter(item => item?.user_id === userId) as Profile[];
+    if (Array.isArray(value)) return value.filter(item => item?.user_id === userId &&
+      typeof item.id === 'string' && typeof item.game === 'string' && typeof item.name === 'string') as Profile[];
   } catch { /* A bad cache must not prevent loading from the server. */ }
   return [];
 }
 
 export function useVault(userId?: string) {
-  const [profiles, setProfiles] = useState(() => userId ? cachedProfiles(userId) : sampleProfiles());
-  const [logs, setLogs] = useState<DriverLog[]>([]);
-  const [versions, setVersions] = useState<Snapshot[]>(() => userId ? readLocal(userId, 'versions', []) : []);
+  const owner = userId ?? 'local';
+  const [profiles, setProfiles] = useState(() => cachedProfiles(owner));
+  const [logs, setLogs] = useState<DriverLog[]>(() => userId ? [] :
+    readLocal<DriverLog[]>(owner, 'logs', []).filter(log => typeof log?.note === 'string' && Array.isArray(log.tags)));
+  const [versions, setVersions] = useState<Snapshot[]>(() =>
+    readLocal<Snapshot[]>(owner, 'versions', []).filter(item => typeof item?.profile?.game === 'string'));
   const [calibrations, setCalibrations] = useState<Record<string, Calibration>>(() =>
-    userId ? readLocal(userId, 'calibrations', {}) : {});
+    readLocal(owner, 'calibrations', {}));
   const [loading, setLoading] = useState(!!userId);
   const [loadFailed, setLoadFailed] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -25,7 +30,7 @@ export function useVault(userId?: string) {
   function cache(items: Profile[]) {
     if (!userId) return;
     try { localStorage.setItem(cacheKey(userId), JSON.stringify(items)); }
-    catch { setError('Datele sunt în cont, dar copia locală nu a putut fi actualizată.'); }
+    catch { setError(t('Data saved to your account, but the local cache could not be updated.', 'Datele sunt în cont, dar copia locală nu a putut fi actualizată.')); }
   }
 
   useEffect(() => {
@@ -43,19 +48,20 @@ export function useVault(userId?: string) {
       if (!notes.error) setLogs(notes.data as DriverLog[]);
       if (items.error || notes.error) {
         setLoadFailed(true);
-        setError(items.error ? 'Nu am putut încărca profilurile. Verifică conexiunea și reîncarcă aplicația.' :
-          'Nu am putut încărca jurnalul. Verifică conexiunea și reîncarcă aplicația.');
+        setError(items.error ? t('Could not load profiles. Check your connection and reload the app.', 'Nu am putut încărca profilurile. Verifică conexiunea și reîncarcă aplicația.') :
+          t('Could not load the journal. Check your connection and reload the app.', 'Nu am putut încărca jurnalul. Verifică conexiunea și reîncarcă aplicația.'));
       }
     }).catch(() => {
       if (alive) {
         setLoadFailed(true);
-        setError('Conexiunea nu este disponibilă. Reîncarcă aplicația pentru a încerca din nou.');
+        setError(t('Connection unavailable. Reload the app to try again.', 'Conexiunea nu este disponibilă. Reîncarcă aplicația pentru a încerca din nou.'));
       }
     }).finally(() => { if (alive) setLoading(false); });
     return () => { alive = false; };
   }, [userId]);
 
   function updateProfiles(items: Profile[]) {
+    if (!userId) replaceLocalList(owner, 'profiles', profiles, items);
     setProfiles(items);
     cache(items);
   }
@@ -63,32 +69,27 @@ export function useVault(userId?: string) {
   function storeProfile(saved: Profile) {
     const original = profiles.find(item => item.id === saved.id);
     updateProfiles([saved, ...profiles.filter(item => item.id !== saved.id)]);
-    if (!userId) {
-      setVersions(previous => {
-        const snapshot = (profile: Profile) => ({ id: crypto.randomUUID(), savedAt: new Date().toISOString(), profile });
-        const first = original && !previous.some(v => v.profile.id === saved.id) ? [snapshot(original)] : [];
-        return [snapshot(saved), ...first, ...previous];
-      });
-      return;
-    }
     try {
-      if (original && !versions.some(v => v.profile.id === saved.id)) saveSnapshot(userId, original);
-      setVersions(saveSnapshot(userId, saved));
-    } catch { setError('Profilul este salvat, dar istoricul local nu a putut fi actualizat.'); }
+      if (original && !versions.some(v => v.profile.id === saved.id)) saveSnapshot(owner, original);
+      setVersions(saveSnapshot(owner, saved));
+    } catch { setError(t('Profile saved, but local history could not be updated.', 'Profilul este salvat, dar istoricul local nu a putut fi actualizat.')); }
   }
 
   async function run<T>(action: () => Promise<T>, message: string) {
     setBusy(true);
     setError('');
     try { return await action(); }
-    catch { setError(message); }
+    catch {
+      setError(userId ? message : t('Local save failed. Check available space and reload if another tab changed the vault.',
+        'Salvarea locală a eșuat. Verifică spațiul liber și reîncarcă dacă ai modificat seiful în altă filă.'));
+    }
     finally { setBusy(false); }
   }
 
   function save(profile: Profile, restoring = false) {
     return run(async () => {
       const { id, created_at, user_id, ...fields } = profile;
-      const values = { ...fields, name: fields.name.trim(), updated_at: new Date().toISOString() };
+      const values = { ...fields, name: fields.name.trim(), game: fields.game.trim(), updated_at: new Date().toISOString() };
       let saved: Profile;
       if (userId) {
         if (!supabase) throw new Error();
@@ -99,11 +100,11 @@ export function useVault(userId?: string) {
         if (error) throw error;
         saved = data as Profile;
       } else {
-        saved = { ...profile, ...values };
+        saved = { ...profile, ...values, user_id: owner };
       }
       storeProfile(saved);
       return saved;
-    }, restoring ? 'Nu am putut restaura versiunea.' : 'Nu am putut salva profilul. Verifică conexiunea și încearcă din nou.');
+    }, restoring ? t('Could not restore this version.', 'Nu am putut restaura versiunea.') : t('Could not save your profile. Check your connection and try again.', 'Nu am putut salva profilul. Verifică conexiunea și încearcă din nou.'));
   }
 
   function remove(id: string) {
@@ -113,13 +114,19 @@ export function useVault(userId?: string) {
         if (result?.data?.length !== 1) throw new Error();
       }
       updateProfiles(profiles.filter(p => p.id !== id));
+      try {
+        removeConfigs(owner, id);
+        localStorage.removeItem(localKey(owner, 'launcher:' + id));
+      }
+      catch { setError(t('Profile deleted, but this device could not clear its config history.',
+        'Profil șters, însă istoricul configurațiilor nu a putut fi eliminat de pe dispozitiv.')); }
       return true;
-    }, 'Nu am putut șterge profilul. Reîncarcă datele și încearcă din nou.');
+    }, t('Could not delete this profile. Reload and try again.', 'Nu am putut șterge profilul. Reîncarcă datele și încearcă din nou.'));
   }
 
   function addNote(note: string, tags: string[]) {
     return run(async () => {
-      const values = { user_id: userId ?? '', note: note.trim(), tags };
+      const values = { user_id: owner, note: note.trim(), tags };
       let saved: DriverLog;
       if (userId) {
         const result = await supabase?.from('driver_logs').insert(values).select().single();
@@ -127,22 +134,21 @@ export function useVault(userId?: string) {
         saved = result.data as DriverLog;
       } else {
         saved = { ...values, id: crypto.randomUUID(), created_at: new Date().toISOString() };
+        replaceLocalList(owner, 'logs', logs, [saved, ...logs]);
       }
       setLogs(current => [saved, ...current]);
       return true;
-    }, 'Nu am putut salva nota. Încearcă din nou.');
+    }, t('Could not save your note. Try again.', 'Nu am putut salva nota. Încearcă din nou.'));
   }
 
   function calibrate(id: string, value: Calibration) {
     setCalibrations(current => ({ ...current, [id]: value }));
-    if (userId) {
-      try { writeCalibration(userId, id, value); }
-      catch { setError('Calibrarea nu a putut fi salvată pe acest dispozitiv.'); }
-    }
+    try { writeCalibration(owner, id, value); }
+    catch { setError(t('Could not save calibration on this device.', 'Calibrarea nu a putut fi salvată pe acest dispozitiv.')); }
   }
 
   return {
-    profiles, logs, versions, calibrations, busy, loading, loadFailed, error, setError,
+    owner, profiles, logs, versions, calibrations, busy, loading, loadFailed, error, setError,
     save, storeProfile, remove, addNote, calibrate,
   };
 }

@@ -33,3 +33,10 @@ test('CS2 to Valorant conversion preserves physical rotation', () => {
   const converted = convertSensitivity(cs,valorant);
   assert.ok(Math.abs(cm360(cs)-cm360({...valorant,sensitivity:converted})) < 1e-10);
 });
+
+test('local game names use manual calibration unless a known yaw matches', () => {
+  const game = { game: 'Custom game', dpi: 800, sensitivity: 2 };
+  assert.equal(cm360(game), null);
+  assert.ok(cm360(game, { yaw: 0.1, scale: 1, mode: 'multiplier' }) > 0);
+  assert.equal(cm360({ ...game, game: ' cs2 ' }), cm360({ ...game, game: 'CS2' }));
+});

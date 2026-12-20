@@ -7,7 +7,7 @@ const Module = require('node:module');
 const file = path.join(__dirname, 'nexus-bundle.cjs');
 const bundle = buildSync({
   stdin: {
-    contents: "export * from './model'; export * from './backup';",
+    contents: "export * from './model'; export * from './backup'; export * from './pairing-qr';",
     resolveDir: path.join(__dirname, '../src/nexus'),
     loader: 'ts',
   },
@@ -18,7 +18,32 @@ compiled._compile(bundle.outputFiles[0].text, file);
 const {
   layout, reorder, resetTimer, toggleTimer, remaining, duration, localDay, monthGrid,
   sortedTasks, inAgenda, webUrl, bytes, ruleMap, additions, merge, encodeBackup, decodeBackup,
+  restoreLayout, latencyStats, validHost, pairingQR,
 } = compiled.exports;
+
+test('upgrading a customized layout preserves order and adds missing desktop widgets once', () => {
+  const saved = [{key:'notes', hidden:true, wide:false}, {key:'notes', hidden:false, wide:true}, null, {key:'old', hidden:true, wide:false}];
+  const restored = restoreLayout(saved, true);
+  assert.deepEqual(restored[0], saved[0]);
+  assert.equal(restored.filter(x=>x.key === 'notes').length, 1);
+  assert.equal(restored.filter(x=>x.key === 'latency').length, 1);
+  assert.ok(!restoreLayout(restored,false).some(x=>x.key === 'latency'));
+});
+
+test('ping averages ignore timeout samples, retain zero-ms replies and do not fabricate connectivity', () => {
+  assert.equal(latencyStats([]).loss, null);
+  assert.deepEqual(latencyStats([null,null]), {last:null, peak:1, average:null, loss:100});
+  assert.deepEqual(latencyStats([0,null,10,20]), {last:20, peak:20, average:10, loss:25});
+  for (const host of ['127.0.0.1', 'eu-1.example.org']) assert.ok(validHost(host));
+  for (const bad of ['https://host', 'host:443', '.a', 'a..b', 'a/'.repeat(32), 'x'.repeat(64), {}]) assert.ok(!validHost(bad));
+});
+
+test('pairing matrix matches an independent version 4-L mask 0 reference, including padding and parity', () => {
+  const url = 'http://192.168.1.10:50000/#0123456789abcdef0123456789abcdef';
+  const hash = require('node:crypto').createHash('sha256').update(JSON.stringify(pairingQR(url))).digest('hex');
+  assert.equal(hash, '089f1286436c4016e0358e78dc8123da0c15edbf96c8aa8d66265676066632ac');
+  assert.throws(() => pairingQR('x'.repeat(79)));
+});
 
 test('PC commands never appear in the initial web layout and reordering is immutable', () => {
   const web = layout(false);

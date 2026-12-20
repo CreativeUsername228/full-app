@@ -7,7 +7,7 @@ use windows::{
     Win32::{
         Foundation::FILETIME,
         Media::Audio::{
-            eMultimedia, eRender, Endpoints::IAudioEndpointVolume, IMMDeviceEnumerator,
+            eMultimedia, eRender, EDataFlow, Endpoints::IAudioEndpointVolume, IMMDeviceEnumerator,
             MMDeviceEnumerator,
         },
         Storage::FileSystem::{GetDiskFreeSpaceExW, GetDriveTypeW, GetLogicalDrives},
@@ -98,16 +98,23 @@ fn disks() -> Vec<Disk> {
 }
 
 // These commands run synchronously on the window thread. Release only our own COM reference.
-struct Apartment;
+pub(crate) struct Apartment(bool);
 impl Apartment {
-    fn enter() -> WinResult<Self> {
-        unsafe { CoInitializeEx(None, COINIT_APARTMENTTHREADED).ok()? };
-        Ok(Self)
+    pub(crate) fn enter() -> WinResult<Self> {
+        let status = unsafe { CoInitializeEx(None, COINIT_APARTMENTTHREADED) };
+        if status == windows::Win32::Foundation::RPC_E_CHANGED_MODE {
+            // A background worker can already belong to an MTA.
+            return Ok(Self(false));
+        }
+        status.ok()?;
+        Ok(Self(true))
     }
 }
 impl Drop for Apartment {
     fn drop(&mut self) {
-        unsafe { CoUninitialize() }
+        if self.0 {
+            unsafe { CoUninitialize() }
+        }
     }
 }
 
@@ -117,11 +124,15 @@ pub struct Audio {
     pub muted: bool,
 }
 
-fn endpoint(volume: Option<u8>, muted: Option<bool>) -> WinResult<Audio> {
+pub(crate) fn endpoint(
+    flow: EDataFlow,
+    volume: Option<u8>,
+    muted: Option<bool>,
+) -> WinResult<Audio> {
     let _apartment = Apartment::enter()?;
     unsafe {
         let devices: IMMDeviceEnumerator = CoCreateInstance(&MMDeviceEnumerator, None, CLSCTX_ALL)?;
-        let output = devices.GetDefaultAudioEndpoint(eRender, eMultimedia)?;
+        let output = devices.GetDefaultAudioEndpoint(flow, eMultimedia)?;
         let control: IAudioEndpointVolume = output.Activate(CLSCTX_ALL, None)?;
         if let Some(value) = volume {
             control.SetMasterVolumeLevelScalar(value.min(100) as f32 / 100., ptr::null())?;
@@ -155,7 +166,7 @@ pub fn measure(cpu: &Cpu) -> Result<Stats, String> {
             uptime: GetTickCount64() / 1000,
             battery,
             disks: disks(),
-            audio: endpoint(None, None).ok(),
+            audio: endpoint(eRender, None, None).ok(),
         })
     }
 }
@@ -170,7 +181,8 @@ pub fn set_audio(volume: Option<u8>, muted: Option<bool>) -> Result<Audio, Strin
     if volume.is_some_and(|v| v > 100) {
         return Err("Volum invalid.".into());
     }
-    endpoint(volume, muted).map_err(|_| "Dispozitivul audio implicit nu este disponibil.".into())
+    endpoint(eRender, volume, muted)
+        .map_err(|_| "Dispozitivul audio implicit nu este disponibil.".into())
 }
 
 fn media(key: &str) -> Result<(), String> {
@@ -212,7 +224,6 @@ fn app_path(id: &str) -> Option<PathBuf> {
         "notepad" => "notepad.exe",
         "taskmanager" => "Taskmgr.exe",
         "snipping" => "SnippingTool.exe",
-        "mixer" => "SndVol.exe",
         "info" => "msinfo32.exe",
         _ => return None,
     };
@@ -228,18 +239,8 @@ pub fn pc_action(app: AppHandle, action: String) -> Result<(), String> {
             .map(|_| ())
             .map_err(|_| failed.into());
     }
-    let uri = match action.as_str() {
-        "next" | "previous" | "play" => return media(&action),
-        "audio" => "ms-settings:sound",
-        "display" => "ms-settings:display",
-        "refresh" => "ms-settings:display-advanced",
-        "network" => "ms-settings:network-status",
-        "startup" => "ms-settings:startupapps",
-        "power" => "ms-settings:powersleep",
-        "privacy" => "ms-settings:privacy",
-        "storage" => "ms-settings:storagesense",
-        "bluetooth" => "ms-settings:bluetooth",
-        "focus" => "ms-settings:quiethours",
+    match action.as_str() {
+        "next" | "previous" | "play" => media(&action),
         "downloads" | "documents" | "desktop" => {
             let path = match action.as_str() {
                 "downloads" => app.path().download_dir(),
@@ -247,16 +248,12 @@ pub fn pc_action(app: AppHandle, action: String) -> Result<(), String> {
                 _ => app.path().desktop_dir(),
             }
             .map_err(|_| failed)?;
-            return app
-                .opener()
+            app.opener()
                 .open_path(path.to_string_lossy().to_string(), None::<&str>)
-                .map_err(|_| failed.into());
+                .map_err(|_| failed.into())
         }
-        _ => return Err("Acțiune necunoscută.".into()),
-    };
-    app.opener()
-        .open_url(uri, None::<&str>)
-        .map_err(|_| failed.into())
+        _ => Err("Acțiune necunoscută.".into()),
+    }
 }
 
 #[tauri::command]
