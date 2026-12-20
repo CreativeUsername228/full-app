@@ -1,8 +1,19 @@
 import { createClient } from '@supabase/supabase-js';
+import { resolveSupabaseConfig } from './supabase-config';
 
-const url = import.meta.env.VITE_SUPABASE_URL as string | undefined;
-const key = (import.meta.env.VITE_SUPABASE_ANON_KEY || import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY) as string | undefined;
-export const supabase = url && key ? createClient(url, key, { auth: { flowType: 'pkce' } }) : null;
+const config = resolveSupabaseConfig({url:import.meta.env.VITE_SUPABASE_URL,anonKey:import.meta.env.VITE_SUPABASE_ANON_KEY,publishableKey:import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY});
+export const supabaseUrl = config.ok ? config.url : null;
+function createConfiguredClient(url: string, key: string) {
+  return createClient(url, key, { auth: { flowType: 'pkce' } });
+}
+let client: ReturnType<typeof createConfiguredClient> | null = null;
+let configurationError = config.ok ? '' : config.message;
+if (config.ok) {
+  try { client = createConfiguredClient(config.url, config.key); }
+  catch { configurationError = 'Clientul Supabase nu a putut fi inițializat. Verifică URL-ul și cheia publicabilă din setările deploymentului.'; }
+}
+export const supabase = client;
+export { configurationError };
 
 export type Game = 'CS2' | 'Valorant' | 'Fortnite' | 'Roblox';
 export type Profile = { id: string; user_id: string; name: string; game: Game; mouse_model: string; dpi: number; polling_rate: number; sensitivity: number; ads_sensitivity: number; native_width: number; native_height: number; custom_width: number; custom_height: number; refresh_rate: number; scaling_mode: string; created_at?: string; updated_at?: string };

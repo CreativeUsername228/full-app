@@ -9,6 +9,8 @@ React + Vite web application and Tauri desktop shell sharing a Supabase database
 3. Run `npm run dev`; run `npm run build` for a production build.
 4. For Vercel, use the repository root as the project root and set the same two public frontend variables in the project settings. `vercel.json` sets the build, output directory and SPA rewrite. `netlify.toml` is retained as an alternative deployment configuration; neither platform is deployed by this repository change.
 
+Vite embeds `VITE_*` values at build time. Set the URL and public key separately for every Vercel environment you use, including Preview and Production, without surrounding quotes. Apply changes through a new deployment; an existing deployment keeps its original build-time values. A missing or malformed configuration is shown in the app without displaying the value.
+
 ## Supabase and Google
 
 1. The initial schema has been applied to project `gdyjoanyhrteroltkzai`. Review `supabase/schema.sql` and the destination schema before applying it to another project.

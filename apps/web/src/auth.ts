@@ -1,5 +1,5 @@
 import { isTauri } from '@tauri-apps/api/core';
-import { supabase } from './lib';
+import { supabase, supabaseUrl } from './lib';
 import { parseDesktopCallback } from './oauth-callback';
 
 const redirect = 'gearvault://auth/callback';
@@ -13,7 +13,8 @@ export async function signIn() {
   if (desktop) {
     if (!data.url) throw new AuthStartError('Supabase nu a returnat o adresă de autentificare.');
     const oauthUrl = new URL(data.url);
-    const projectUrl = new URL(import.meta.env.VITE_SUPABASE_URL);
+    if (!supabaseUrl) throw new AuthStartError('Adresa proiectului Supabase nu este configurată.');
+    const projectUrl = new URL(supabaseUrl);
     if (oauthUrl.protocol !== 'https:' || oauthUrl.origin !== projectUrl.origin || oauthUrl.pathname !== '/auth/v1/authorize') {
       throw new AuthStartError('Adresa de autentificare nu corespunde proiectului Supabase configurat.');
     }
