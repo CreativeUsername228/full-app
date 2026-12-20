@@ -5,3 +5,4 @@ target/
 .env.local
 *.tsbuildinfo
 apps/desktop/src-tauri/gen/schemas/
+supabase/.temp/

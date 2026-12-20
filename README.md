@@ -31,3 +31,9 @@ Windows development requires the `gearvault` protocol association to point to th
 The CS2 and Valorant defaults assume their standard yaw constants; custom yaw settings change the result. Fortnite and Roblox use an explicitly selected sensitivity scale and user-supplied yaw and scaling factors; results are estimates, not verified game presets. The stretch value compares native and custom aspect ratios; actual display scaling depends on the selected driver and scaling mode.
 
 Profiles are cached in browser storage per user after a successful fetch or save. Saved profile snapshots and user-entered calibration are also stored locally per user, not synced to Supabase or other devices; clearing browser data removes them. Snapshots start when a profile is next saved on this device. Writes and restoration require a connection; offline editing and conflict resolution are not implemented. Signing out does not erase this device's cache. Local browser storage is not an access-control boundary against other users of the same browser profile.
+
+## Share Codes
+
+The local migration in `supabase/migrations` must be reviewed and applied before using this feature. Codes share a server-side snapshot of the last saved profile. The server enforces the 24-hour expiration and revocation both at preview and at cloning; each preview consumes one use when a use limit is configured. Cloning uses a one-time confirmation bound to the authenticated recipient. Attempt limits reduce guessing but do not replace platform-level abuse prevention. The countdown is an estimate based on the device clock; the server makes the final expiration decision.
+
+Disabling cloning prevents the application's clone operation. It cannot prevent a recipient who can view a configuration from recording or recreating the displayed values manually. Share codes grant access to anyone who knows the code and is signed in; share them only with intended recipients.
