@@ -1,17 +1,24 @@
-import React, { useEffect, useState } from 'react';
+import React, { lazy, Suspense, useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import type { Session } from '@supabase/supabase-js';
-import { listenForCallback } from './auth';
-import { supabase } from './lib';
-import { Welcome } from './welcome';
-import { Workspace } from './workspace';
+import { AuthStartError, listenForCallback, signIn } from './auth';
+import { configurationError, supabase } from './lib';
+import { Dashboard } from './nexus/dashboard';
 import './style.css';
+import './nexus/dashboard.css';
+
+const Welcome = lazy(() => import('./welcome').then(module => ({ default: module.Welcome })));
+const Workspace = lazy(() => import('./workspace').then(module => ({ default: module.Workspace })));
 
 function App() {
   const [session, setSession] = useState<Session | null>(null);
   const [ready, setReady] = useState(!supabase);
   const [error, setError] = useState('');
   const [demo, setDemo] = useState(false);
+  const [gaming, setGaming] = useState(() => {
+    try { return sessionStorage.getItem('nexus:open-gaming') === '1'; }
+    catch { return false; }
+  });
 
   useEffect(() => {
     if (!supabase) return;
@@ -47,10 +54,28 @@ function App() {
     };
   }, []);
 
-  if (session || demo) {
-    return <Workspace key={session?.user.id ?? 'demo'} user={session?.user} exitDemo={() => setDemo(false)} />;
+  function home() {
+    try { sessionStorage.removeItem('nexus:open-gaming'); } catch { /* Storage is optional. */ }
+    setGaming(false);
+    setDemo(false);
+    setError('');
   }
-  return <Welcome ready={ready} error={error} setError={setError} onDemo={() => setDemo(true)} />;
+  function login() {
+    setError('');
+    signIn().catch(cause => setError(cause instanceof AuthStartError ? cause.message : 'Nu am putut deschide autentificarea Google.'));
+  }
+  if (!ready) return <main className="nx-launch" role="status">Se deschide NEXUS…</main>;
+  if (gaming) return <Suspense fallback={<p className="nx-launch" role="status">Se încarcă Gaming Hub…</p>}>
+    {session || demo ? <Workspace key={session?.user.id ?? 'demo'} user={session?.user} exitDemo={() => setDemo(false)} home={home} /> :
+      <Welcome ready={ready} error={error} setError={setError} onDemo={() => setDemo(true)} home={home} />}
+  </Suspense>;
+  return <Dashboard key={session?.user.id ?? 'local'} user={session?.user} login={login}
+    gaming={() => {
+      try { sessionStorage.setItem('nexus:open-gaming', '1'); } catch { /* Storage is optional. */ }
+      setGaming(true);
+      window.scrollTo(0,0);
+    }}
+    error={error || configurationError} clear={() => setError('')} />;
 }
 
 createRoot(document.getElementById('root')!).render(<React.StrictMode><App /></React.StrictMode>);

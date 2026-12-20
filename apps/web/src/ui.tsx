@@ -2,6 +2,35 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import type { Game } from './lib';
 
 const paths = {
+  grid: 'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z',
+  tasks: 'M20 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h10M8 11l4 4 10-11',
+  calendar: 'M4 5h16v16H4zM8 3v4m8-4v4M4 10h16M8 14h1m4 0h1m-6 3h1',
+  note: 'M4 3h16v12l-6 6H4zM14 21v-6h6M8 8h8m-8 4h5',
+  star: 'M12 2l3.1 6.5 7.1 1-5.1 5 1.2 7-6.3-3.3-6.3 3.3 1.2-7-5.1-5 7.1-1Z',
+  clock: 'M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0M12 6v6l4 2',
+  timer: 'M20 14a8 8 0 1 1-16 0 8 8 0 0 1 16 0M9 2h6M12 2v4m6 2 2-2M12 10v4',
+  folder: 'M2 6a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2v10a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1zM3 10h18',
+  box: 'M3 7l9-5 9 5v10l-9 5-9-5zM3 7l9 5 9-5m-9 5v10',
+  game: 'M8 6h8c3 0 4 2 5 6l1 5c.5 3-2 4-4 2l-3-3H9l-3 3c-2 2-4.5 1-4-2l1-5c1-4 2-6 5-6M6 11h4m-2-2v4m7-1h.1m2-2h.1',
+  cpu: 'M5 5h14v14H5zM9 9h6v6H9zM9 2v3m6-3v3M9 19v3m6-3v3M2 9h3m-3 6h3m14-6h3m-3 6h3',
+  drive: 'M3 13l3-9h12l3 9v7H3zM3 13h18m-14 3.5h.1m3 0h.1',
+  volume: 'M3 9h4l5-5v16l-5-5H3zM16 8q4 4 0 8m3-11q7 7 0 14',
+  mute: 'M3 9h4l5-5v16l-5-5H3zM16 9l6 6m0-6-6 6',
+  up: 'M5 15l7-7 7 7',
+  down: 'M5 9l7 7 7-7',
+  chevron: 'M9 5l7 7-7 7',
+  left: 'M15 5l-7 7 7 7',
+  play: 'M6 4l13 8-13 8z',
+  pause: 'M7 5v14m10-14v14',
+  skip: 'M4 5l11 7-11 7zM19 5v14',
+  prev: 'M20 5 9 12l11 7zM5 5v14',
+  repeat: 'M4 10a8 8 0 1 1 2 8m-2-14v6h6',
+  code: 'M7 7l-5 5 5 5m10-10 5 5-5 5M14 4l-4 16',
+  pin: 'M8 3h8l-1 7 4 4H5l4-4zM12 14v8',
+  workflow: 'M3 3h7v6H3zM14 15h7v6h-7zM6 9v6q0 3 3 3h5M14 5h6m-3-3 3 3-3 3',
+  tray: 'M3 15v5h18v-5M12 3v12M7 10l5 5 5-5',
+  settings: 'M4 6h16M4 12h16M4 18h16M8 4v4m8 2v4m-6 2v4',
+  person: 'M16 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0ZM4 21v-2a7 5 0 0 1 7-5h2a7 5 0 0 1 7 5v2',
   close: 'M6 6l12 12M6 18 18 6',
   add: 'M5 12h14M12 5v14',
   back: 'M20 12H4m7-7-7 7 7 7',
@@ -31,7 +60,8 @@ const paths = {
   Roblox: 'M5 1 23 5l-4 18L1 19ZM10 9l5 1-1 5-5-1Z',
 };
 
-export function Icon({ name, size = 18 }: { name: keyof typeof paths; size?: number }) {
+export type IconName = keyof typeof paths;
+export function Icon({ name, size = 18 }: { name: IconName; size?: number }) {
   return <svg aria-hidden="true" width={size} height={size} viewBox="0 0 24 24" fill="none"
     stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round">
     <path d={paths[name]} />

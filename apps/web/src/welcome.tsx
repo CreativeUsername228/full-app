@@ -28,8 +28,8 @@ function MouseFigure() {
   </figure>;
 }
 
-export function Welcome({ ready, error, setError, onDemo }: {
-  ready: boolean; error: string; setError: (message: string) => void; onDemo: () => void;
+export function Welcome({ ready, error, setError, onDemo, home }: {
+  ready: boolean; error: string; setError: (message: string) => void; onDemo: () => void; home: () => void;
 }) {
   const [starting, setStarting] = useState(false);
   const [waiting, setWaiting] = useState(false);
@@ -48,7 +48,7 @@ export function Welcome({ ready, error, setError, onDemo }: {
     }
   }
   return <div className="welcome">
-    <header className="row"><Brand /><Guide /></header>
+    <header className="row"><div className="actions"><button onClick={home}><Icon name="back" />NEXUS</button><Brand /></div><Guide /></header>
     <main className="hero">
       <div className="pitch">
         <h1>Gear <span>&amp;</span><br />Config Vault<span>.</span></h1>

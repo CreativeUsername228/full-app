@@ -78,7 +78,7 @@ function Status({ vault, demo, dirty }: { vault: Vault; demo: boolean; dirty: bo
   </span>;
 }
 
-export function Workspace({ user, exitDemo }: { user?: User; exitDemo: () => void }) {
+export function Workspace({ user, exitDemo, home }: { user?: User; exitDemo: () => void; home: () => void }) {
   const vault = useVault(user?.id);
   const { profiles, busy, loading, error, setError } = vault;
   const [activeId, setActiveId] = useState('');
@@ -207,6 +207,7 @@ export function Workspace({ user, exitDemo }: { user?: User; exitDemo: () => voi
       <header className="bar row">
         <div className="crumb">
           <button className="icon-btn menu-btn" aria-label="Deschide meniul" onClick={() => setMenu(true)}><Icon name="menu" size={21} /></button>
+          <button className="icon-btn" disabled={busy} aria-label="Înapoi la NEXUS" title="Înapoi la NEXUS" onClick={() => guard(home)}><Icon name="back" /></button>
           <span>{demo ? 'Demo' : 'Gear & Config Vault'}</span>
           <span className="crumb-detail"> / </span>
           <strong className="crumb-detail">{view === 'journal' ? 'Jurnal de sistem' : 'Profiluri'}</strong>
